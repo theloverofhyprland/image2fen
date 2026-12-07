@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "image2fen"
+version = "0.1.0"
+description = "Convert cropped chessboard images to FEN piece placement with a trained CNN."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "theloverofhyprland" }]
+dependencies = [
+  "Pillow>=10.0",
+  "python-chess>=1.999",
+  "requests>=2.31",
+  "torch>=2.2",
+]
+
+[project.optional-dependencies]
+train = ["CairoSVG>=2.7", "tqdm>=4.66"]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+image2fen = "image2fen.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/image2fen"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.venv/
+dataset/
+dist/
+*.pt
+fens.txt
+*.egg-info/
