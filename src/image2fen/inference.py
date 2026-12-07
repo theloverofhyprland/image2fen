@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Union
 
+import numpy as np
 import requests
 import torch
 from PIL import Image, ImageOps
@@ -52,6 +53,11 @@ def _open_image(image: ImageInput) -> Image.Image:
     return Image.open(image).convert("RGB")
 
 
+def _image_tensor(image: Image.Image) -> torch.Tensor:
+    array = np.asarray(image, dtype=np.float32).copy()
+    return torch.from_numpy(array).permute(2, 0, 1) / 255.0
+
+
 def _squares(image: Image.Image) -> torch.Tensor:
     board = ImageOps.fit(image, (IMAGE_SIZE, IMAGE_SIZE), method=Image.Resampling.LANCZOS)
     samples = []
@@ -65,8 +71,7 @@ def _squares(image: Image.Image) -> torch.Tensor:
                     (rank + 1) * SQUARE_SIZE,
                 )
             )
-            data = torch.ByteTensor(torch.ByteStorage.from_buffer(crop.tobytes()))
-            samples.append(data.view(SQUARE_SIZE, SQUARE_SIZE, 3).permute(2, 0, 1).float() / 255.0)
+            samples.append(_image_tensor(crop))
     return torch.stack(samples)
 
 
