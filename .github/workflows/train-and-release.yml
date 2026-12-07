@@ -24,23 +24,36 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: train-model
+  cancel-in-progress: false
+
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: pip
+      - name: Install system libraries for SVG rendering
+        run: sudo apt-get update && sudo apt-get install -y libcairo2
       - name: Install package
         run: pip install -e '.[train,test]'
       - name: Download FEN-Generator release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download latest --repo theloverofhyprland/FEN-Generator --pattern 'fen-generator-linux-x86_64.tar.gz'
+          for attempt in $(seq 1 30); do
+            if gh release download latest --repo theloverofhyprland/FEN-Generator --pattern 'fen-generator-linux-x86_64.tar.gz' --clobber; then
+              break
+            fi
+            echo "FEN-Generator release is not ready yet, retry $attempt/30"
+            sleep 30
+          done
+          test -f fen-generator-linux-x86_64.tar.gz
           tar -xzf fen-generator-linux-x86_64.tar.gz
           chmod +x fen-generator
       - name: Generate and validate labels
@@ -66,7 +79,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: image2fen-model
-          path: dist/image2fen.pt
+          path: |
+            dist/image2fen.pt
+            fens.txt
       - name: Publish rolling model release
         env:
           GH_TOKEN: ${{ github.token }}
